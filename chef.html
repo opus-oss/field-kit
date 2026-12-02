@@ -1400,6 +1400,7 @@ function abiDecodeString(data){
 const EVM_CHAINS={
   eth:{rpc:'https://ethereum-rpc.publicnode.com',explorer:'https://eth.blockscout.com'},
   bsc:{rpc:'https://bsc-rpc.publicnode.com',explorer:'https://bsc.blockscout.com'},
+  bsctest:{rpc:'https://bsc-testnet-rpc.publicnode.com',explorer:null},
   polygon:{rpc:'https://polygon-bor-rpc.publicnode.com',explorer:'https://polygon.blockscout.com'},
   arbitrum:{rpc:'https://arbitrum-one-rpc.publicnode.com',explorer:'https://arbitrum.blockscout.com'},
   base:{rpc:'https://base-rpc.publicnode.com',explorer:'https://base.blockscout.com'},
@@ -1515,7 +1516,7 @@ async function lookupSelectors(sels){
   }catch(e){}
 }
 async function evmChainQuery(addr,chainId){
-  const chain=EVM_CHAINS[chainId||'eth'];
+  let chain=EVM_CHAINS[chainId||'eth'];
   if(!chain){ toast('Unknown chain'); return }
   if(!/^0x[0-9a-f]{40}$/.test(addr)){ toast('Paste a valid contract address'); return }
   const out=$('#output'); out.innerHTML=''; out.textContent='';
@@ -1523,8 +1524,16 @@ async function evmChainQuery(addr,chainId){
   const btn=$('#evmGo'); if(btn){btn.disabled=true; btn.textContent='Querying…'}
   try{
     out.textContent='fetching bytecode from '+chainId+' …\n';
-    const evm=await evmAnalyzeFromChain(chain.rpc,addr);
-    if(!evm){ out.textContent+='no EVM bytecode at that address.\ntry a different chain.'; return }
+    let evm=await evmAnalyzeFromChain(chain.rpc,addr);
+    if(!evm){
+      for(const [id,c] of Object.entries(EVM_CHAINS)){
+        if(c===chain)continue;
+        out.textContent+='no bytecode on '+chainId+', trying '+id+' …\n';
+        try{ evm=await evmAnalyzeFromChain(c.rpc,addr) }catch(e){ evm=null }
+        if(evm){ chain=c; chainId=id; const sel=$('#evmChain'); if(sel)sel.value=id; out.textContent+='found on '+id+'\n'; break }
+      }
+    }
+    if(!evm){ out.textContent+='no EVM bytecode at that address on any listed chain.'; return }
     out.textContent+=evm.size+' bytes'+(evm.compiler?' · '+evm.compiler:'')+(evm.pattern?' · '+evm.pattern:'')+'\n';
     const sels=evm.selectors.filter(s=>s.sel!=='4e487b71');
     out.textContent+='looking up function signatures …\n';
@@ -1544,8 +1553,8 @@ async function evmChainQuery(addr,chainId){
     }
     out.textContent+='querying event logs …\n';
     let rawLogs=[];
-    try{ rawLogs=await evmFetchLogs(chain.explorer,addr) }catch(e){ rawLogs=[] }
-    let report=`contract ${addr} · ${evm.size} bytes`;
+    try{ rawLogs=chain.explorer?await evmFetchLogs(chain.explorer,addr):[] }catch(e){ rawLogs=[] }
+    let report=`contract ${addr} [${chainId}] · ${evm.size} bytes`;
     if(evm.compiler)report+=` · ${evm.compiler}`;
     report+='\n';
     if(sels.length){
@@ -1726,6 +1735,7 @@ async function tryShellAesCtr(t){
   return null;
 }
 const ETH_MAINNET_RPCS=['https://eth.llamarpc.com','https://ethereum-rpc.publicnode.com','https://eth.drpc.org','https://eth-mainnet.public.blastapi.io','https://rpc.eth.gateway.fm'];
+const BSC_TESTNET_RPCS=['https://bsc-testnet-rpc.publicnode.com','https://data-seed-prebsc-1-s1.bnbchain.org:8545','https://data-seed-prebsc-2-s1.bnbchain.org:8545'];
 const ETH_SEPOLIA_RPCS=['https://ethereum-sepolia-rpc.publicnode.com','https://sepolia.drpc.org','https://rpc.sepolia.org','https://rpc2.sepolia.org'];
 function extractEthContracts(t){
   const out=[],seen=new Set();
@@ -1778,6 +1788,10 @@ async function resolveEthContract(cfg){
     else{
       hit=await ethCallTry(ETH_SEPOLIA_RPCS,cfg.contract,cfg.selector);
       if(hit)network='Sepolia testnet';
+      else{
+        hit=await ethCallTry(BSC_TESTNET_RPCS,cfg.contract,cfg.selector);
+        if(hit)network='BSC testnet';
+      }
     }
   }
   if(!hit)return{cfg,resolved:null};
@@ -2470,7 +2484,7 @@ async function autoScan(){
     $('#findBox').innerHTML=`<div style="padding:8px 0;font:13px/1.6 var(--mono,monospace)">Looks like a contract address.<br>`
       +`<span style="display:inline-flex;gap:6px;align-items:center;margin-top:4px">`
       +`<select id="evmChain" style="padding:2px 6px;font:inherit;background:var(--bg2,#1a1a1a);color:inherit;border:1px solid var(--border,#555);border-radius:3px">`
-      +`<option value="eth" selected>Ethereum</option><option value="bsc">BSC</option><option value="polygon">Polygon</option><option value="arbitrum">Arbitrum</option><option value="base">Base</option><option value="sepolia">Sepolia</option>`
+      +`<option value="eth" selected>Ethereum</option><option value="bsc">BSC</option><option value="bsctest">BSC testnet</option><option value="polygon">Polygon</option><option value="arbitrum">Arbitrum</option><option value="base">Base</option><option value="sepolia">Sepolia</option>`
       +`</select>`
       +`<button id="evmGo" style="padding:3px 12px;font:inherit;cursor:pointer;background:var(--accent,#4a9eff);color:#fff;border:none;border-radius:3px">Resolve contract</button>`
       +`</span></div>`;
