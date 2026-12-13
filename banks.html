@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#1b1e1f" id="tc">
+<script>(function(){var t='dark';try{t=localStorage.getItem('fk_theme')||'dark'}catch(e){}if(t==='light'){document.documentElement.setAttribute('data-theme','light');document.getElementById('tc').content='#e0cfb0'}})()</script>
+<title>Bank Failures</title>
+<link rel="manifest" href="manifest-banks.webmanifest">
+<link rel="icon" href="banks-192.png">
+<link rel="apple-touch-icon" href="banks-180.png">
+<meta name="apple-mobile-web-app-title" content="Bank Failures">
+<style>
+/* Opus — Prima Materia */
+:root{
+  color-scheme:light;
+  --bg:#e0cfb0; --card:#e8d9bf; --chip:#d4c29e; --raised:#eee1cb;
+  --ink:#2b2114; --mut:#5f5236; --faint:#8a7c5e; --line:color-mix(in srgb,#1e160e 12%,transparent); --line2:color-mix(in srgb,#1e160e 24%,transparent);
+  --acc:#b0631f; --good:#14776a; --bad:#b23e37;
+  --h1:color-mix(in srgb,var(--acc),#000 26%); --h2:#3d6e63; --h3:#44618c; --h4:#71537f; --h5:#5c7150; --on-acc:#fffaf0;
+  --mono:"SF Mono","JetBrains Mono","Menlo",ui-monospace,"Consolas",monospace;
+}
+:root:not([data-theme="light"]){
+    --h1:color-mix(in srgb,var(--acc),#fff 16%); --h2:#7cb5a4; --h3:#8fa8c9; --h4:#ab8fc0; --h5:#97ab8a; --on-acc:#1b1e1f;
+    --bg:#1b1e1f; --card:#222627; --chip:#292e2f; --raised:#2e3334;
+    --ink:#e7e4d9; --mut:#b1afa1; --faint:#828175; --line:#353b3c; --line2:#434a4b;
+    --acc:#d98a3d; --good:#4bbfa6; --bad:#d0655c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg); color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  max-width:1360px; margin:0 auto; padding:0 12px calc(24px + env(safe-area-inset-bottom))}
+/* ---- suite bar (shared across the toolkit) ---- */
+.suitebar{position:sticky; top:0; z-index:60; display:flex; align-items:center; gap:10px; background:var(--card); border-bottom:1px solid var(--line); padding:7px 12px; margin:0 0 12px; overflow:visible}
+.suitebar::-webkit-scrollbar{display:none}
+.suitebar .brand{font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:.05em; color:var(--acc); text-decoration:none; white-space:nowrap; flex-shrink:0}
+.suitebar .switch{display:flex; gap:3px}
+.suitebar .switch a{font-family:var(--mono); font-size:12.5px; padding:5px 10px; border-radius:8px; color:var(--mut); text-decoration:none; white-space:nowrap}
+.suitebar .switch a:hover{color:var(--ink)}
+.suitebar .switch a.on{background:var(--chip); color:var(--h1); box-shadow:inset 0 -2px 0 var(--acc)}
+.suitebar .grp{position:relative}
+.suitebar .gbtn{font-family:var(--mono); font-size:12.5px; padding:5px 10px; border-radius:8px; color:var(--mut); background:transparent; border:0; white-space:nowrap; display:flex; align-items:center; gap:5px}
+.suitebar .gbtn:hover{color:var(--ink)}
+.suitebar .gbtn .car{font-size:9px; opacity:.7}
+.suitebar .grp.on .gbtn{background:var(--chip); color:var(--h1); box-shadow:inset 0 -2px 0 var(--acc)}
+.suitebar .switch{align-items:center}
+.suitebar .menu{position:absolute; top:calc(100% + 6px); left:0; min-width:150px; background:var(--card); border:1px solid var(--line2); border-radius:10px; padding:5px; display:none; flex-direction:column; gap:2px; box-shadow:0 10px 24px -12px rgba(0,0,0,.5); z-index:70}
+.suitebar .grp.open .menu{display:flex}
+.suitebar .menu a{padding:6px 10px; border-radius:7px}
+.suitebar .menu a:hover{background:var(--chip); color:var(--ink)}
+.suitebar .menu a.cur{color:var(--h1); background:var(--chip)}
+@media(max-width:440px){
+  .suitebar{gap:6px; padding:7px 8px}
+  .suitebar .brand{font-size:0}
+  .suitebar .brand::before{content:'◆'; font-size:14px}
+  .suitebar .switch a,.suitebar .gbtn{padding:5px 7px; font-size:12px}
+  .suitebar .gbtn .car{display:none}
+}
+.suitebar .themebtn{margin-left:auto; position:sticky; right:0; flex-shrink:0; font-size:15px; line-height:1; padding:5px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--mut); cursor:pointer; box-shadow:-10px 0 8px -2px var(--card)}
+.suitebar .themebtn:hover{color:var(--acc); border-color:var(--line2)}
+:root{--sans:-apple-system,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif}
+body{padding:0 0 calc(24px + env(safe-area-inset-bottom))}
+a{color:var(--acc)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 80px;font:17px/1.6 var(--sans)}
+h1,h2,h3{font-family:var(--mono);font-weight:600;letter-spacing:.01em}
+h1{font-size:2rem;margin:0 0 6px;color:var(--h1)}
+h2{font-size:1.15rem;margin:0 0 4px}
+.lede{color:var(--mut);margin:0 0 4px;max-width:68ch}
+.stamp{color:var(--faint);font-size:.85rem;font-family:var(--mono)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0 18px}
+@media(max-width:760px){.tiles{grid-template-columns:1fr}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile .k{font:600 .78rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.tile .v{font:700 1.7rem/1.2 var(--mono);margin:4px 0 2px;color:var(--ink)}
+.tile .s{font-size:.9rem;color:var(--mut)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px;margin:0 0 18px}
+.panel .sub{color:var(--mut);font-size:.95rem;margin:0 0 12px;max-width:72ch}
+.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin:0 0 10px;font:.9rem var(--mono);color:var(--mut)}
+.controls label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{font:600 .85rem var(--mono);padding:5px 12px;border:0;background:transparent;color:var(--mut);cursor:pointer}
+.seg button.on{background:var(--chip);color:var(--h1);box-shadow:inset 0 -2px 0 var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.85rem;color:var(--mut);margin:0 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1.5px solid var(--ink)}
+.legend i.old{background:var(--chip)}
+.legend i.new{background:var(--acc)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.chartbox{min-width:760px}
+.chartbox svg{display:block;overflow:visible}
+.note{color:var(--faint);font-size:.82rem;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{font:600 .75rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--faint);border-top:0}
+td.n,th.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+td.d{font-family:var(--mono);white-space:nowrap;color:var(--mut)}
+tr.new td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+details summary{cursor:pointer;font:600 .9rem var(--mono);color:var(--acc);margin:10px 0 4px}
+.foot{margin-top:40px;color:var(--faint);font-size:.88rem;border-top:1px solid var(--line2);padding-top:16px}
+.foot p{margin:0 0 8px;max-width:80ch}
+</style>
+</head>
+<body>
+
+<div class="suitebar">
+  <a class="brand" href="./index.html">◆&nbsp;FIELD KIT</a>
+  <div class="switch">
+    <a href="./index.html">Weather</a>
+    <a href="./radar.html">Radar</a>
+    <div class="grp"><button class="gbtn" type="button">Tech<span class="car">▼</span></button>
+      <div class="menu">
+        <a href="./intel.html">Grapevine</a>
+        <a href="./pivot.html">Pivot</a>
+        <a href="./chef.html">Chef</a>
+        <a href="./ascii.html">ASCII</a>
+      </div></div>
+    <div class="grp on"><button class="gbtn" type="button">Finance<span class="car">▼</span></button>
+      <div class="menu">
+        <a href="./markets.html">Markets</a>
+        <a href="./crash.html">Crash</a>
+        <a href="./banks.html" class="cur">Bank failures</a>
+        <a href="./debt.html">Debt</a>
+        <a href="./tax.html">Tax</a>
+        <a href="./mortgage.html">Mortgage</a>
+      </div></div>
+    <div class="grp"><button class="gbtn" type="button">Privacy<span class="car">▼</span></button>
+      <div class="menu">
+        <a href="./scrub.html">Scrub</a>
+        <a href="./optout.html">Opt Out</a>
+        <a href="./places.html">Places</a>
+      </div></div>
+  </div>
+  <button class="themebtn" id="themeBtn" title="Light / dark" aria-label="Toggle light or dark mode">◐</button>
+</div>
+
+<div class="wrap">
+  <h1>Bank failures</h1>
+  <p class="lede">Every FDIC-insured bank that has failed since 2000. Each bubble is one bank, placed on the day it was closed and sized by how much it held in assets, so the big blowups stand out from the hundreds of small ones.</p>
+  <div class="stamp" id="stamp">Loading the FDIC's list…</div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="panel">
+    <div class="controls">
+      <label><input type="checkbox" id="adj" checked> Show in today's dollars</label>
+      <span>Stack by <span class="seg" id="sort"><button type="button" data-v="size" class="on">Size</button><button type="button" data-v="date">Date</button></span></span>
+    </div>
+    <div class="legend"><span><i class="new"></i>Failed in the past 12 months</span><span><i class="old"></i>Earlier</span><span>Hover or tap a bubble for the bank's details.</span></div>
+    <div class="scroll"><div class="chartbox" id="chart"></div></div>
+    <div class="note" id="chartNote"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Failures each year</h2>
+    <p class="sub" id="yearSub"></p>
+    <div class="scroll"><div class="chartbox" id="years"></div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Most recent failures</h2>
+    <div class="scroll"><table id="recent"></table></div>
+    <details><summary id="allSum">Show every failure since 2000</summary><div class="scroll"><table id="all"></table></div></details>
+  </div>
+
+  <div class="foot">
+    <p>The list of failures and each bank's total assets come from the FDIC's own records (its BankFind failures data), and the buyer of each bank comes from the FDIC's failed bank list. "Today's dollars" restates each bank's assets using the government's consumer price index from the St. Louis Fed, so a 2008 bank and a 2026 bank are measured on the same ruler. Only FDIC-insured banks are shown, so investment banks like Lehman Brothers and banks outside the U.S. are not on it.</p>
+    <p>A GitHub server pulls the FDIC's list every morning and this page loads the newest copy when you open it. The chart is a remake of <a href="https://observablehq.com/@mbostock/bank-failures">Mike Bostock's bank failures notebook</a>, carried forward to today.</p>
+    <p id="srcs"></p>
+  </div>
+</div>
+
+<script src="d3.min.js"></script>
+<script src="plot.min.js"></script>
+<script>
+const DATA_URL = "banks.json";
+let DATA = null, SORT = "size";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmtDate = s => { const [y,m,d] = s.split("-").map(Number); return `${MON[m-1]} ${d}, ${y}`; };
+const fmtMonth = s => { const [y,m] = s.split("-").map(Number); return `${MON[m-1]} ${y}`; };
+// Amounts arrive in $ millions.
+const money = m => m == null ? "n/a" : m >= 100000 ? `$${Math.round(m/1000)}B` : m >= 1000 ? `$${(m/1000).toFixed(1)}B` : m >= 1 ? `$${Math.round(m)}M` : `$${(m*1000).toFixed(0)}K`;
+
+function prep(d){
+  const gen = new Date(d.generated_utc);
+  const yearAgo = new Date(gen); yearAgo.setUTCFullYear(gen.getUTCFullYear() - 1);
+  d.banks.forEach(b => { b.dt = new Date(b.date + "T00:00:00Z"); b.recent = b.dt >= yearAgo; });
+  d.gen = gen;
+  return d;
+}
+
+function tiles(d){
+  const B = d.banks, cur = d.gen.getUTCFullYear();
+  const byYear = d3.rollup(B, v => v.length, b => b.dt.getUTCFullYear());
+  const n = byYear.get(cur) || 0;
+  let since = null;
+  for(let y = cur - 1; y >= d.since; y--) if((byYear.get(y) || 0) >= n){ since = y; break; }
+  const yearNote = n === 0 ? "None so far this year." : since === null ? `The most in any year since at least ${d.since}.` : since < cur - 1 ? `The most in a year since ${since}, when ${byYear.get(since)} failed.` : `Last year had ${byYear.get(cur-1)}.`;
+  const thisYear = B.filter(b => b.dt.getUTCFullYear() === cur);
+  const big = thisYear.length ? thisYear.reduce((a,b) => (b.assets||0) > (a.assets||0) ? b : a) : null;
+  const last = B[B.length - 1];
+  const recentAssets = d3.sum(B.filter(b => b.recent), b => b.assets || 0);
+  $("tiles").innerHTML = `
+    <div class="tile"><div class="k">Failed in ${cur}</div><div class="v">${n} bank${n===1?"":"s"}</div><div class="s">${yearNote}</div></div>
+    <div class="tile"><div class="k">Biggest this year</div><div class="v">${big ? money(big.assets) : "none"}</div><div class="s">${big ? `${esc(big.name)} in ${esc(big.place)}, closed ${fmtDate(big.date)}.` : ""}</div></div>
+    <div class="tile"><div class="k">Latest failure</div><div class="v">${fmtDate(last.date)}</div><div class="s">${esc(last.name)} in ${esc(last.place)}, with ${money(last.assets)} in assets${last.acq ? `, taken over by ${esc(last.acq)}` : ""}.</div></div>`;
+  $("yearSub").textContent = `The count of banks closed in each calendar year. ${cur} is highlighted and runs through ${fmtDate(last.date)}. Banks that failed in the past 12 months held ${money(recentAssets)} in assets between them.`;
+}
+
+function bubbles(d){
+  const box = $("chart");
+  const W = Math.max(760, box.clientWidth || 760);
+  const useAdj = $("adj").checked;
+  const val = b => (useAdj ? b.adj : b.assets) || 0;
+  const k = W / 1152;
+  const rMax = 80 * k, vMax = d3.max(d.banks, val) || 1;
+  const rPx = b => rMax * Math.sqrt(val(b) / vMax);
+  // Only label a bubble when the label fits inside it, so no label sits on top of another bank.
+  const fs = Math.max(10, Math.round(12 * k));
+  const label = b => { const r = rPx(b), v = val(b), m = v >= 10000 ? `$${Math.round(v/1000)}B` : money(v); return r >= 2.6 * fs + 4 ? `${b.name}\n${m}` : r >= 0.33 * fs * m.length + 4 ? m : " "; };  // a blank, not "", so Plot keeps every bank and both marks stack identically
+  const ink = css("--ink"), card = css("--card"), chip = css("--chip"), acc = css("--acc"), line2 = css("--line2"), mut = css("--mut");
+  const end = new Date(Date.UTC(d.gen.getUTCFullYear() + 1, 0, 1));
+  const sortOpt = SORT === "date" ? (b => +b.dt) : (b => -val(b));
+  const title = b => `${b.name}\n${b.place}\nClosed ${fmtDate(b.date)}\nAssets ${money(b.assets)}${useAdj ? ` (${money(b.adj)} in today's dollars)` : ""}${b.acq ? `\nTaken over by ${b.acq}` : ""}`;
+  const common = {x: "dt", r: val, anchor: "bottom", padding: 2, sort: sortOpt};
+  const draw = H => Plot.plot({
+    width: W, height: H, insetLeft: 10, insetRight: 40, marginBottom: 30, marginTop: 10,
+    style: {background: "transparent", color: mut, fontFamily: css("--mono") || "monospace", fontSize: "12px", overflow: "visible"},
+    r: {range: [0, rMax], domain: [0, vMax]},
+    x: {type: "utc", domain: [new Date(Date.UTC(d.since, 0, 1)), end], label: null, ticks: d3.utcYear.every(W < 900 ? 2 : 1), tickFormat: d3.utcFormat("%Y")},
+    marks: [
+      Plot.frame({anchor: "bottom", stroke: line2}),
+      Plot.dot(d.banks, Plot.dodgeY({...common,
+        fill: b => b.recent ? acc : chip, stroke: ink, strokeWidth: 1, strokeOpacity: 0.75,
+        title, tip: {fill: card, stroke: line2, fontSize: 12, lineHeight: 1.3, textPadding: 9}})),
+      Plot.text(d.banks, Plot.dodgeY({...common,
+        text: label, lineWidth: 8, fontSize: fs, fill: ink, stroke: card, strokeWidth: 3, pointerEvents: "none"}))
+    ]
+  });
+  // Draw once tall, measure how high the tallest stack reaches, then redraw at exactly that height.
+  const H0 = Math.round(2400 * k);
+  let fig = draw(H0);
+  box.replaceChildren(fig);
+  let top = H0;
+  fig.querySelectorAll("circle").forEach(c => { const t = +c.getAttribute("cy") - +c.getAttribute("r"); if(t < top) top = t; });
+  const H = Math.max(Math.round(420 * k), Math.ceil(H0 - top + 12));
+  fig = draw(H);
+  box.replaceChildren(fig);
+  $("chartNote").textContent = useAdj ? `Amounts are in ${fmtMonth(d.cpi_month)} dollars, the newest month of consumer prices out. Untick the box to see what each bank held at the time it failed.` : "Amounts are what each bank held on the day it failed, not adjusted for inflation.";
+}
+
+function years(d){
+  const box = $("years");
+  const W = Math.max(760, box.clientWidth || 760);
+  const cur = d.gen.getUTCFullYear();
+  const counts = d3.range(d.since, cur + 1).map(y => ({y, n: d.banks.filter(b => b.dt.getUTCFullYear() === y).length}));
+  const ink = css("--ink"), card = css("--card"), chip = css("--chip"), acc = css("--acc"), line2 = css("--line2"), mut = css("--mut"), faint = css("--faint");
+  const fig = Plot.plot({
+    width: W, height: 240, marginLeft: 36, marginBottom: 28,
+    style: {background: "transparent", color: mut, fontFamily: css("--mono") || "monospace", fontSize: "12px", overflow: "visible"},
+    x: {type: "band", label: null, tickFormat: y => (W < 900 && y % 2) ? "" : String(y), padding: 0.18},
+    y: {label: null, grid: true, ticks: 4},
+    marks: [
+      Plot.gridY({stroke: line2, strokeOpacity: 0.6, ticks: 4}),
+      Plot.barY(counts, {x: "y", y: "n", fill: c => c.y === cur ? acc : chip, stroke: c => c.y === cur ? acc : faint, strokeWidth: 1, rx: 3,
+        title: c => `${c.y}: ${c.n} failure${c.n===1?"":"s"}`, tip: {fill: card, stroke: line2, fontSize: 12}}),
+      Plot.text(counts, {x: "y", y: "n", text: c => c.n || "", dy: -8, fill: ink, fontSize: 11, filter: c => c.n > 0}),
+      Plot.ruleY([0], {stroke: line2})
+    ]
+  });
+  box.replaceChildren(fig);
+}
+
+function tables(d){
+  const head = `<tr><th>Closed</th><th>Bank</th><th>Where</th><th class="n">Assets then</th><th class="n">Today's dollars</th><th>Taken over by</th></tr>`;
+  const row = b => `<tr class="${b.recent ? "new" : ""}"><td class="d">${fmtDate(b.date)}</td><td>${esc(b.name)}</td><td>${esc(b.place)}</td><td class="n">${money(b.assets)}</td><td class="n">${money(b.adj)}</td><td>${esc(b.acq) || "—"}</td></tr>`;
+  const desc = d.banks.slice().reverse();
+  $("recent").innerHTML = head + desc.slice(0, 12).map(row).join("");
+  $("allSum").textContent = `Show all ${d.banks.length} failures since ${d.since}`;
+  $("all").innerHTML = head + desc.map(row).join("");
+}
+
+function render(){
+  if(!DATA) return;
+  tiles(DATA); bubbles(DATA); years(DATA); tables(DATA);
+  const g = DATA.gen;
+  $("stamp").textContent = `FDIC list pulled ${g.toLocaleString(undefined, {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"})}. ${DATA.banks.length} failures since ${DATA.since}.`;
+  const s = DATA.sources || {};
+  $("srcs").innerHTML = [["FDIC BankFind failures", s.failures], ["FDIC failed bank list", s.failed_bank_list], ["Consumer price index (FRED)", s.cpi], ["The data file this page reads", DATA_URL]].filter(x => x[1]).map(x => `<a href="${esc(x[1])}">${x[0]}</a>`).join(" · ");
+}
+
+$("adj").addEventListener("change", () => DATA && bubbles(DATA));
+$("sort").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; SORT = b.dataset.v; [...$("sort").children].forEach(x => x.classList.toggle("on", x === b)); DATA && bubbles(DATA); });
+window.onFkTheme = () => render();
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if(DATA){ bubbles(DATA); years(DATA); } }, 200); });
+
+fetch(DATA_URL + "?t=" + Date.now(), {cache: "no-store"})
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(j => { DATA = prep(j); render(); })
+  .catch(() => { $("stamp").textContent = "The FDIC list couldn't be loaded just now. Check your connection and reload."; });
+
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;b.onclick=function(){var n=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';if(n==='light')document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('fk_theme',n)}catch(e){}var m=document.getElementById('tc');if(m)m.content=n==='light'?'#e0cfb0':'#1b1e1f';if(window.onFkTheme)window.onFkTheme(n)}})()</script>
+<script>(function(){var bar=document.querySelector('.suitebar');if(!bar)return;
+var grps=[].slice.call(bar.querySelectorAll('.grp'));
+function shut(x){grps.forEach(function(g){if(g!==x)g.classList.remove('open')})}
+grps.forEach(function(g){var b=g.querySelector('.gbtn');
+  b.addEventListener('click',function(e){e.stopPropagation();var o=g.classList.contains('open');shut(null);if(!o)g.classList.add('open')})});
+document.addEventListener('click',function(){shut(null)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')shut(null)});
+})()</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# Pulls the FDIC's bank failure list and FRED's consumer price index behind banks.html into banks.json,
+# so the page can read them same-origin (neither source sends a CORS header).
+# Runs every morning (failures are usually announced Friday evening, so Saturday's run picks them up),
+# on edits to this file or the script, or by hand. The Pages deploy workflow redeploys after this one completes.
+name: Banks
+
+on:
+  schedule:
+    - cron: "15 11 * * *"
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/banks.yml", "banks-fetch.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "banks"
+  cancel-in-progress: false
+
+jobs:
+  banks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch FDIC failures and CPI, build banks.json
+        run: python3 banks-fetch.py
+      - name: Commit banks.json
+        run: |
+          git config user.name "field-kit-bot"
+          git config user.email "field-kit-bot@users.noreply.github.com"
+          git add banks.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "banks: $(date -u +%Y-%m-%d\ %H:%M) UTC"
+          for i in 1 2 3 4; do git pull -q --rebase && git push -q && exit 0; sleep 7; done; exit 1

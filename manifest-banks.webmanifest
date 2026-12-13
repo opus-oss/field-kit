@@ -1,0 +1,15 @@
+{
+  "name": "Bank Failures",
+  "short_name": "Banks",
+  "description": "Every FDIC-insured bank failure since 2000, sized by assets, from the FDIC's own list.",
+  "start_url": "./banks.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b1e1f",
+  "theme_color": "#1b1e1f",
+  "icons": [
+    { "src": "banks-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "banks-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
