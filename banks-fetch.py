@@ -82,7 +82,10 @@ def acquirers():
         except Exception as e:
             print(f"failed bank list not reached at {url}: {e}")
             continue
-        txt = raw.decode("utf-8-sig", "replace")
+        try:
+            txt = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            txt = raw.decode("cp1252", "replace")  # the FDIC file pads headers with non-breaking spaces
         if "<html" in txt[:500].lower():
             print(f"failed bank list at {url} returned a web page, skipping")
             continue
@@ -92,6 +95,8 @@ def acquirers():
         for r in rd:
             cert = (r.get("cert") or "").strip()
             acq = (r.get("acquiring institution") or "").strip()
+            if acq.lower().startswith("no acquirer"):
+                acq = "No buyer; the FDIC paid depositors directly"
             if cert and acq:
                 out[cert] = acq
         if out:
