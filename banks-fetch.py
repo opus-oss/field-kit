@@ -97,7 +97,37 @@ def acquirers():
         if out:
             print(f"acquirers: {len(out)} from {url}")
             return out
+        print(f"failed bank list at {url} had no usable rows; columns: {rd.fieldnames}; starts: {txt[:200]!r}")
     return {}
+
+
+SMALL = {"of", "and", "the", "in", "at", "for", "de"}
+VOWELS = set("aeiouy")
+
+
+def nice(name):
+    # FDIC names come in capitals. Title-case them, but keep FSB, N.A., B&T and the like in capitals.
+    if not name.isupper():
+        return name
+    out = []
+    for i, w in enumerate(name.split()):
+        lw = w.lower()
+        core = lw.strip(".,()-")
+        if "&" in w or (core and not (set(core) & VOWELS)) or core in {"usa", "na", "ssb", "fsa", "ii", "iii"}:
+            out.append(w.upper())
+        elif i and lw in SMALL:
+            out.append(lw)
+        else:
+            out.append("-".join(p[:1].upper() + p[1:] for p in lw.split("-")))
+    return " ".join(out)
+
+
+def nice_place(s):
+    s = (s or "").strip()
+    if "," in s:
+        city, st = s.rsplit(",", 1)
+        return f"{nice(city.strip())}, {st.strip().upper()}"
+    return nice(s)
 
 
 def cpi():
@@ -155,8 +185,8 @@ def main():
         adj = None if m is None else m * cpi_now / cpi_at(pts, d)
         city = (r.get("CITYST") or "").strip()
         banks.append({
-            "name": (r.get("NAME") or "").strip().title() if (r.get("NAME") or "").isupper() else (r.get("NAME") or "").strip(),
-            "place": city.title() if city.isupper() else city,
+            "name": nice((r.get("NAME") or "").strip()),
+            "place": nice_place(city),
             "date": d.isoformat(),
             "assets": None if m is None else round(m, 2),
             "adj": None if adj is None else round(adj, 2),
