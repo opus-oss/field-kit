@@ -141,13 +141,8 @@ a{color:var(--acc)}
 .ncl a{font:12px var(--mono); white-space:nowrap; margin-left:4px}
 .hcell .dw{font-size:11.5px; color:var(--mut); font-variant-numeric:tabular-nums}
 .hcell .dw.cool{color:var(--h2)} .hcell .dw.warm{color:var(--ink); font-weight:600} .hcell .dw.hot{color:var(--bad); font-weight:600}
-.cold-feel{margin-top:10px; padding:9px 12px; border-radius:10px; font-size:14px; line-height:1.45; background:color-mix(in srgb,var(--h3) 10%,var(--chip)); border-left:3px solid var(--h3)}
-.cold-feel.cf-damp{background:color-mix(in srgb,var(--h2) 10%,var(--chip)); border-left-color:var(--h2)}
-.cold-feel.cf-wet{background:color-mix(in srgb,var(--acc) 10%,var(--chip)); border-left-color:var(--acc)}
-.cold-feel.cf-raw{background:color-mix(in srgb,var(--bad) 10%,var(--chip)); border-left-color:var(--bad)}
-.cflabel{font-weight:700} .cfflags{font-size:12px; color:var(--mut); margin-left:8px}
-.hcell .cf{font-size:11px; font-weight:600}
-.hcell .cf.cf-dry{color:var(--h3)} .hcell .cf.cf-damp{color:var(--h2)} .hcell .cf.cf-wet{color:var(--acc)} .hcell .cf.cf-raw{color:var(--bad)}
+.cf{font-weight:600; font-size:12px}
+.cf.cf-dry{color:var(--h3)} .cf.cf-damp{color:var(--h2)} .cf.cf-wet{color:var(--acc)} .cf.cf-raw{color:var(--bad)}
 .day{display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px 0; border-top:1px solid var(--line); align-items:flex-start}
 .day:first-of-type{border-top:none}
 .day .dn{width:86px; flex-shrink:0; font-weight:600; font-size:14px}
@@ -577,7 +572,6 @@ function renderAllWeather(){
 function renderNow(){
   const n=WX.now;
   const cf=coldFeel(n.tempF,n.dewF,n.windMph,n.hum,n.desc);
-  const cfHtml=cf?`<div class="cold-feel ${cf.cls}"><span class="cflabel">${cf.label}</span>${cf.wc!=null?' · Wind chill '+tT(cf.wc):''}${cf.flags.length?' <span class="cfflags">'+cf.flags.join(' · ')+'</span>':''}</div>`:'';
   $('#nowBody').innerHTML=`
     <div class="now">
       <div class="temp">${tT(n.tempF)}</div>
@@ -585,12 +579,11 @@ function renderNow(){
       <div class="muted">${esc(n.station)}</div></div>
     </div>
     <div class="kv">
-      <div><span>Feels like</span> ${tT(n.feelsF!=null?n.feelsF:n.tempF)}</div>
+      <div><span>Feels like</span> ${tT(n.feelsF!=null?n.feelsF:n.tempF)}${cf?' · <span class="cf '+cf.cls+'">'+cf.label+'</span>':''}</div>
       <div><span>Wind</span> ${wT(n.windMph)}${n.gustMph?' · gust '+wT(n.gustMph):''}</div>
       <div><span>Humidity</span> ${n.hum!=null?Math.round(n.hum)+'%':'—'}</div>
       <div><span>Dew point</span> ${tT(n.dewF)}</div>
     </div>
-    ${cfHtml}
     <div id="nowcast" class="ncl ${NC&&NC.key===ncKey()?NC.tone:''}" ${NC&&NC.key===ncKey()?'':'hidden'}>${NC&&NC.key===ncKey()?NC.html:''}</div>`;
 }
 /* dew point comfort, in °F: under 55 dry, 55-64 comfortable to sticky, 65-69 muggy, 70+ oppressive */
@@ -651,10 +644,9 @@ function renderHourly(){
   $('#hourly').innerHTML=`<div class="hrow">${A.rows.map(p=>{
     const t=p.isNow?'Now':new Date(p.time).toLocaleTimeString([],{hour:'numeric'});
     const dw=dewFeel(p.dewF);
-    const hcf=coldFeel(p.tempF,p.dewF,windMax(p.wind),null,p.short);
     const tip=p.isNow?'Current station reading':Math.abs(p.adj)>=0.5?`Forecast ${tT(p.tempF-p.adj)}, adjusted to current conditions`:'Forecast';
     return `<div class="hcell${p.isNow?' hnow':''}"><div>${t}</div><div class="t" title="${esc(tip)}">${tT(p.tempF)}</div>
-      <div class="p" title="Chance of precipitation this hour">rain ${p.pop}%</div>${p.dewF!=null?`<div class="dw ${dw[1]}" title="Dew point ${tT(p.dewF)}, ${dw[0]}">dew ${tT(p.dewF)}</div>`:''}${hcf?`<div class="cf ${hcf.cls}" title="${hcf.flags.join(', ')}">${hcf.label}${hcf.wc!=null?' '+tT(hcf.wc):''}</div>`:''}<div class="muted">${esc(wStr(p.wind))}</div></div>`;
+      <div class="p" title="Chance of precipitation this hour">rain ${p.pop}%</div>${p.dewF!=null?`<div class="dw ${dw[1]}" title="Dew point ${tT(p.dewF)}, ${dw[0]}">dew ${tT(p.dewF)}</div>`:''}<div class="muted">${esc(wStr(p.wind))}</div></div>`;
   }).join('')}</div>`;
 }
 function renderDaily(){
