@@ -189,9 +189,9 @@
         if (x < 2 || y < 2 || x >= W - 2 || y >= W - 2) return null;
         const gi = ((y / F) | 0) * G + ((x / F) | 0), k = tau / 10;
         const cx = Math.round(x - fl.dxg[gi] * F * k), cy = Math.round(y - fl.dyg[gi] * F * k);
-        let best = 0;
-        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = cx + dx, yy = cy + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= W) continue; best = Math.max(best, l0[yy * W + xx]); }
-        return best;
+        let best = 0, cnt = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = cx + dx, yy = cy + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= W) continue; const v = l0[yy * W + xx]; if (v) { cnt++; best = Math.max(best, v); } }
+        return cnt >= 3 ? best : 0;
       },
       /* the next hour at a point, in 5-minute steps */
       spot(lat, lon) {
