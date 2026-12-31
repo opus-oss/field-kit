@@ -143,6 +143,11 @@ a{color:var(--acc)}
 .hcell .dw.cool{color:var(--h2)} .hcell .dw.warm{color:var(--ink); font-weight:600} .hcell .dw.hot{color:var(--bad); font-weight:600}
 .cf{font-weight:600; font-size:12px}
 .cf.cf-dry{color:var(--h3)} .cf.cf-damp{color:var(--h2)} .cf.cf-wet{color:var(--acc)} .cf.cf-raw{color:var(--bad)}
+.cold-feel{margin-top:10px; padding:9px 12px; border-radius:10px; font-size:14px; line-height:1.45; background:color-mix(in srgb,var(--h3) 10%,var(--chip)); border-left:3px solid var(--h3)}
+.cold-feel.cf-damp{background:color-mix(in srgb,var(--h2) 10%,var(--chip)); border-left-color:var(--h2)}
+.cold-feel.cf-wet{background:color-mix(in srgb,var(--acc) 10%,var(--chip)); border-left-color:var(--acc)}
+.cold-feel.cf-raw{background:color-mix(in srgb,var(--bad) 10%,var(--chip)); border-left-color:var(--bad)}
+.cold-feel b{font-weight:700}
 .day{display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px 0; border-top:1px solid var(--line); align-items:flex-start}
 .day:first-of-type{border-top:none}
 .day .dn{width:86px; flex-shrink:0; font-weight:600; font-size:14px}
@@ -572,6 +577,7 @@ function renderAllWeather(){
 function renderNow(){
   const n=WX.now;
   const cf=coldFeel(n.tempF,n.dewF,n.windMph,n.hum,n.desc);
+  const cfHtml=cf?`<div class="cold-feel ${cf.cls}"><b>${cf.label}</b>${cf.wc!=null?' · Wind chill '+tT(cf.wc):''}</div>`:'';
   $('#nowBody').innerHTML=`
     <div class="now">
       <div class="temp">${tT(n.tempF)}</div>
@@ -584,6 +590,7 @@ function renderNow(){
       <div><span>Humidity</span> ${n.hum!=null?Math.round(n.hum)+'%':'—'}</div>
       <div><span>Dew point</span> ${tT(n.dewF)}</div>
     </div>
+    ${cfHtml}
     <div id="nowcast" class="ncl ${NC&&NC.key===ncKey()?NC.tone:''}" ${NC&&NC.key===ncKey()?'':'hidden'}>${NC&&NC.key===ncKey()?NC.html:''}</div>`;
 }
 /* dew point comfort, in °F: under 55 dry, 55-64 comfortable to sticky, 65-69 muggy, 70+ oppressive */
