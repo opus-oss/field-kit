@@ -141,6 +141,13 @@ a{color:var(--acc)}
 .ncl a{font:12px var(--mono); white-space:nowrap; margin-left:4px}
 .hcell .dw{font-size:11.5px; color:var(--mut); font-variant-numeric:tabular-nums}
 .hcell .dw.cool{color:var(--h2)} .hcell .dw.warm{color:var(--ink); font-weight:600} .hcell .dw.hot{color:var(--bad); font-weight:600}
+.cold-feel{margin-top:10px; padding:9px 12px; border-radius:10px; font-size:14px; line-height:1.45; background:color-mix(in srgb,var(--h3) 10%,var(--chip)); border-left:3px solid var(--h3)}
+.cold-feel.cf-damp{background:color-mix(in srgb,var(--h2) 10%,var(--chip)); border-left-color:var(--h2)}
+.cold-feel.cf-wet{background:color-mix(in srgb,var(--acc) 10%,var(--chip)); border-left-color:var(--acc)}
+.cold-feel.cf-raw{background:color-mix(in srgb,var(--bad) 10%,var(--chip)); border-left-color:var(--bad)}
+.cflabel{font-weight:700} .cfflags{font-size:12px; color:var(--mut); margin-left:8px}
+.hcell .cf{font-size:11px; font-weight:600}
+.hcell .cf.cf-dry{color:var(--h3)} .hcell .cf.cf-damp{color:var(--h2)} .hcell .cf.cf-wet{color:var(--acc)} .hcell .cf.cf-raw{color:var(--bad)}
 .day{display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px 0; border-top:1px solid var(--line); align-items:flex-start}
 .day:first-of-type{border-top:none}
 .day .dn{width:86px; flex-shrink:0; font-weight:600; font-size:14px}
@@ -569,6 +576,8 @@ function renderAllWeather(){
 }
 function renderNow(){
   const n=WX.now;
+  const cf=coldFeel(n.tempF,n.dewF,n.windMph,n.hum,n.desc);
+  const cfHtml=cf?`<div class="cold-feel ${cf.cls}"><span class="cflabel">${cf.label}</span>${cf.wc!=null?' · Wind chill '+tT(cf.wc):''}${cf.flags.length?' <span class="cfflags">'+cf.flags.join(' · ')+'</span>':''}</div>`:'';
   $('#nowBody').innerHTML=`
     <div class="now">
       <div class="temp">${tT(n.tempF)}</div>
@@ -581,11 +590,47 @@ function renderNow(){
       <div><span>Humidity</span> ${n.hum!=null?Math.round(n.hum)+'%':'—'}</div>
       <div><span>Dew point</span> ${tT(n.dewF)}</div>
     </div>
+    ${cfHtml}
     <div id="nowcast" class="ncl ${NC&&NC.key===ncKey()?NC.tone:''}" ${NC&&NC.key===ncKey()?'':'hidden'}>${NC&&NC.key===ncKey()?NC.html:''}</div>`;
 }
 /* dew point comfort, in °F: under 55 dry, 55-64 comfortable to sticky, 65-69 muggy, 70+ oppressive */
 function dewFeel(f){ if(f==null)return ['',''];
   return f>=70?['oppressive','hot']:f>=65?['muggy','warm']:f>=55?['sticky','']:['dry','cool']; }
+
+const CF_MAX_F=50, CF_WIND_MIN=3, CF_DAMP_SPREAD=10, CF_WINDY_MPH=10;
+const MAGNUS_B=17.67, MAGNUS_C=243.5;
+function nwsWindChill(tF,mph){
+  if(tF==null||mph==null||tF>CF_MAX_F||mph<CF_WIND_MIN)return null;
+  return 35.74+0.6215*tF-35.75*Math.pow(mph,0.16)+0.4275*tF*Math.pow(mph,0.16);
+}
+function magnusDewF(tF,hum){
+  if(tF==null||hum==null||hum<=0)return null;
+  const tC=(tF-32)*5/9, g=Math.log(hum/100)+(MAGNUS_B*tC)/(MAGNUS_C+tC);
+  return (MAGNUS_C*g)/(MAGNUS_B-g)*9/5+32;
+}
+function coldFeel(tF,dewF,mph,hum,desc){
+  if(tF==null||tF>CF_MAX_F)return null;
+  const dew=dewF!=null?dewF:magnusDewF(tF,hum);
+  const spread=dew!=null?tF-dew:null;
+  const damp=spread!=null&&spread<CF_DAMP_SPREAD;
+  const windy=mph!=null&&mph>=CF_WINDY_MPH;
+  const txt=(desc||'').toLowerCase();
+  const overcast=/overcast|cloudy|fog|haze/.test(txt);
+  const wet=/rain|drizzle|snow|sleet|freezing|shower|thunder/.test(txt);
+  const wc=nwsWindChill(tF,mph);
+  let label,cls;
+  if(damp&&windy&&overcast){label='Raw';cls='cf-raw'}
+  else if(wet){label='Wet cold';cls='cf-wet'}
+  else if(damp){label='Damp cold';cls='cf-damp'}
+  else{label='Dry cold';cls='cf-dry'}
+  const flags=[];
+  if(damp)flags.push('Damp');
+  if(overcast)flags.push('Overcast');
+  if(wet)flags.push('Wet');
+  if(windy)flags.push('Windy');
+  return {label,cls,wc,flags};
+}
+
 /* The hourly forecast is issued a few times a day and can miss what's happening now (a cloud deck, rain-cooled air).
    When a fresh station reading disagrees with the forecast for this hour, the first cell shows the reading and the
    next hours are shifted by the miss, fading out over a few hours as the forecast's own timing takes over. */
@@ -606,9 +651,10 @@ function renderHourly(){
   $('#hourly').innerHTML=`<div class="hrow">${A.rows.map(p=>{
     const t=p.isNow?'Now':new Date(p.time).toLocaleTimeString([],{hour:'numeric'});
     const dw=dewFeel(p.dewF);
+    const hcf=coldFeel(p.tempF,p.dewF,windMax(p.wind),null,p.short);
     const tip=p.isNow?'Current station reading':Math.abs(p.adj)>=0.5?`Forecast ${tT(p.tempF-p.adj)}, adjusted to current conditions`:'Forecast';
     return `<div class="hcell${p.isNow?' hnow':''}"><div>${t}</div><div class="t" title="${esc(tip)}">${tT(p.tempF)}</div>
-      <div class="p" title="Chance of precipitation this hour">rain ${p.pop}%</div>${p.dewF!=null?`<div class="dw ${dw[1]}" title="Dew point ${tT(p.dewF)}, ${dw[0]}">dew ${tT(p.dewF)}</div>`:''}<div class="muted">${esc(wStr(p.wind))}</div></div>`;
+      <div class="p" title="Chance of precipitation this hour">rain ${p.pop}%</div>${p.dewF!=null?`<div class="dw ${dw[1]}" title="Dew point ${tT(p.dewF)}, ${dw[0]}">dew ${tT(p.dewF)}</div>`:''}${hcf?`<div class="cf ${hcf.cls}" title="${hcf.flags.join(', ')}">${hcf.label}${hcf.wc!=null?' '+tT(hcf.wc):''}</div>`:''}<div class="muted">${esc(wStr(p.wind))}</div></div>`;
   }).join('')}</div>`;
 }
 function renderDaily(){

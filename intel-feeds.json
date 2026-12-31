@@ -211,6 +211,15 @@
   "trust": "mid"
  },
  {
+  "id": "okta-ti",
+  "name": "Okta Threat Intel",
+  "type": "html",
+  "url": "https://www.okta.com/blog/threat-intelligence/",
+  "link": "https://www\\.okta\\.com/blog/threat-intelligence/[a-z0-9-]{8,}",
+  "cat": "identity",
+  "trust": "high"
+ },
+ {
   "id": "specterops",
   "name": "SpecterOps",
   "url": "https://specterops.io/feed/",
